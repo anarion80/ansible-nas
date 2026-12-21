@@ -32,6 +32,15 @@
         name: "{{ immich_power_tools_container_name }}"
       register: result_powertools
 
+    - name: Check if Immich container mounts are configured
+      ansible.builtin.assert:
+        that:
+          - result_server.container['Mounts'] | selectattr('Destination', 'equalto', item) | list | length == 1
+      loop:
+        - /data
+        - /cache
+        - /etc/localtime
+
     - name: Check if Immich docker containers are running
       ansible.builtin.assert:
         that:

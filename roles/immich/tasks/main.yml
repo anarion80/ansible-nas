@@ -8,6 +8,7 @@
       with_items:
         - "{{ immich_data_directory }}"
         - "{{ immich_upload_directory }}"
+        - "{{ immich_cache_directory }}"
 
     - name: Create Immich network
       community.docker.docker_network:
@@ -16,7 +17,7 @@
     - name: Immich Postgress Docker Container
       community.docker.docker_container:
         name: "{{ immich_postgres_container_name }}"
-        image: "{{ immich_postgres_image }}:{{ immich_postgres_tag }}"
+        image: "{{ immich_postgres_image }}:{{ immich_postgres_effective_tag }}"
         pull: true
         volumes:
           - "{{ immich_data_directory }}/database:/var/lib/postgresql/data:rw"
@@ -28,7 +29,6 @@
           POSTGRES_PASSWORD: "{{ immich_db_password }}"
           POSTGRES_USER: "{{ immich_db_username }}"
           POSTGRES_DB: "{{ immich_db_name }}"
-          PG_DATA: /var/lib/postgresql/data
           POSTGRES_INITDB_ARGS: '--data-checksums'
           DB_STORAGE_TYPE: '{{ immich_db_storage_type }}'
         labels:
@@ -52,7 +52,7 @@
         restart_policy: always
         memory: "{{ immich_redis_memory }}"
         healthcheck:
-          test: ["CMD-SHELL", "redis-cli ping || exit 1"]
+          test: ["CMD-SHELL", "redis-cli ping | grep -q PONG || exit 1"]
           start_period: 20s
           interval: 30s
           retries: 5
@@ -66,12 +66,13 @@
         volumes:
           - "{{ immich_data_directory }}/data:/data:rw"
           - "{{ immich_upload_directory }}:/usr/src/app/upload:rw"
+          - "{{ immich_cache_directory }}:/cache:rw"
           - /etc/localtime:/etc/localtime:ro
         networks:
           - name: "{{ immich_network_name }}"
         ports:
           - "{{ immich_port }}:2283"
-        env: "{{ immich_env }}"
+        env: "{{ immich_optional_env | combine(immich_env) }}"
         labels:
           traefik.enable: "{{ immich_available_externally | string }}"
           traefik.http.routers.immich.rule: "Host(`{{ immich_hostname }}.{{ ansible_nas_domain }}`)"
@@ -93,7 +94,7 @@
           - "model-cache:/cache"
         networks:
           - name: "{{ immich_network_name }}"
-        env: "{{ immich_env }}"
+        env: "{{ immich_optional_env | combine(immich_env) }}"
         labels:
           traefik.enable: "false"
         restart_policy: unless-stopped
