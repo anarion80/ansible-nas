@@ -6,6 +6,7 @@ immich_install_power_tools: false
 # directories
 immich_data_directory: "{{ docker_home }}/immich"
 immich_upload_directory: "{{ docker_home }}/immich/upload"
+immich_cache_directory: "{{ docker_home }}/immich/cache"
 
 # network
 immich_port: "2283"
@@ -34,7 +35,11 @@ immich_machinelearning_container_name: "immich_machine_learning"
 immich_power_tools_container_name: "immich_power_tools"
 
 immich_postgres_image: "ghcr.io/immich-app/postgres"
-immich_postgres_tag: "14-vectorchord0.4.3-pgvectors0.2.0"
+immich_postgres_tag: "19-vectorchord1.5.0"
+# Set to true for one run when upgrading an existing database from an older
+# PostgreSQL major version; the role then uses the -upgrade image tag.
+immich_postgres_upgrade: false
+immich_postgres_effective_tag: "{{ immich_postgres_tag ~ '-upgrade' if immich_postgres_upgrade | bool else immich_postgres_tag }}"
 immich_redis_image: "docker.io/valkey/valkey"
 immich_redis_tag: "9"
 immich_server_image: "ghcr.io/immich-app/immich-server"
@@ -56,7 +61,7 @@ immich_db_port: "5432"
 immich_db_storage_type: "HDD"
 
 # immich
-immich_version: "release"
+immich_version: "v4"
 immich_jwt_secret: "verylongandsecrettext"
 immich_enable_mapbox: "false"
 immich_mapbox_key: ""
@@ -64,12 +69,13 @@ immich_upload_location: "./library"
 immich_public_login_page_message: "Welcome to Immich!"
 immich_api_key: ""
 immich_metrics: "false"
+immich_machine_learning_model_revision: "v2"
 
 immich_env:
   TZ: "{{ ansible_nas_timezone }}"
   PUID: "{{ immich_user_id | quote }}"
   PGID: "{{ immich_group_id | quote }}"
-  NODE_ENV: "production"
+  IMMICH_ENV: "production"
   IMMICH_VERSION: "{{ immich_version }}"
   REDIS_HOSTNAME: "{{ immich_redis_container_name }}"
   DB_HOSTNAME: "{{ immich_postgres_container_name }}"
@@ -84,3 +90,12 @@ immich_env:
   PUBLIC_LOGIN_PAGE_MESSAGE: "{{ immich_public_login_page_message }}"
   IMMICH_WORKERS_INCLUDE: 'api,microservices'
   IMMICH_METRICS: "{{ immich_metrics }}"
+  MACHINE_LEARNING_MODEL_REVISION: "{{ immich_machine_learning_model_revision }}"
+
+# optional environment variables, merged into the server and machine learning containers
+# Use IMMICH_CONFIG_* variables for any admin setting from the Immich config file, for example:
+# immich_optional_env:
+#   IMMICH_CONFIG_LOGGING_LEVEL: "debug"
+#   IMMICH_CONFIG_FFMPEG_CRF: "28"
+#   IMMICH_HELMET_FILE: "false"
+immich_optional_env: {}
